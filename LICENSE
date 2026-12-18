@@ -1,0 +1,66 @@
+Licencia de Software Source-Available — SEA (Sistema Equitativo de Aulas)
+Copyright (c) 2026 katu.ar (https://katu.ar · hola@katu.ar)
+Todos los derechos reservados.
+
+========================================================================
+1. PERMISOS OTORGADOS
+========================================================================
+Por la presente se concede a cualquier persona física o jurídica (incluidas
+instituciones educativas públicas, privadas, asociaciones y organismos) una
+licencia mundial, gratuita, no exclusiva y no transferible para:
+
+  a) Descargar el código fuente y los ejecutables oficiales publicados por
+     el Titular (katu.ar).
+  b) Ejecutar y utilizar el Software de forma gratuita para cualquier fin
+     legítimo, tanto en ámbito educativo, institucional o privado.
+  c) Compartir y redistribuir copias exactas e íntegras del Software (código
+     fuente completo o ejecutables oficiales sin alterar), siempre que se
+     mantengan intactos esta Licencia, el archivo THIRD_PARTY_LICENSES.md
+     y todos los avisos de copyright y atribución a katu.ar.
+
+========================================================================
+2. RESTRICCIONES (SIN MODIFICACIONES NI REVENTA)
+========================================================================
+Queda expresamente prohibido sin autorización previa y por escrito de katu.ar:
+
+  a) Modificar, alterar, adaptar, traducir o crear obras derivadas del
+     código fuente, recursos visuales o binarios compilados del Software.
+  b) Eliminar, ocultar o alterar los avisos de autoría, marcas, enlaces o
+     créditos pertenecientes a katu.ar o a terceros.
+  c) Vender, revender, alquilar, arrendar, sublicenciar o comercializar el
+     Software (ya sea de forma independiente o como parte de otro producto
+     o servicio pago).
+
+========================================================================
+3. COMPONENTES DE TERCEROS
+========================================================================
+El Software incluye librerías y frameworks de terceros sujetos a sus
+propias licencias de código abierto (Apache-2.0, MIT), detalladas en el
+archivo THIRD_PARTY_LICENSES.md y en app/vendor/licencias.md. Ninguna
+disposición de la presente licencia restringe los derechos que dichas
+licencias otorgan sobre esos componentes de terceros aislados.
+
+========================================================================
+4. EXENCIÓN DE GARANTÍAS Y LIMITACIÓN DE RESPONSABILIDAD
+========================================================================
+EL SOFTWARE SE ENTREGA "TAL CUAL" ("AS IS"), SIN GARANTÍAS DE NINGÚN
+TIPO, EXPRESAS O IMPLÍCITAS, INCLUYENDO PERO NO LIMITADO A GARANTÍAS DE
+COMERCIABILIDAD, IDONEIDAD PARA UN PROPÓSITO PARTICULAR O NO INFRACCIÓN.
+EN NINGÚN CASO EL TITULAR (katu.ar) SERÁ RESPONSABLE POR RECLAMOS, DAÑOS
+U OTRAS RESPONSABILIDADES QUE SURJAN DEL USO DEL SOFTWARE.
+
+------------------------------------------------------------------------
+ENGLISH SUMMARY (Informative — Spanish text above governs)
+------------------------------------------------------------------------
+Copyright (c) 2026 katu.ar (https://katu.ar). All rights reserved.
+
+You may download, use (for free, including in public and private schools),
+and share verbatim, unmodified copies of this Software provided that you
+retain all copyright notices, attribution to katu.ar, this LICENSE file,
+and THIRD_PARTY_LICENSES.md.
+
+You may NOT modify, adapt, create derivative works, remove attribution,
+or sell, resell, rent, or sublicense this Software without prior written
+permission from katu.ar.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
