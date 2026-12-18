@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SEA — Sistema Equitativo de Aulas | katu.ar</title>
+  <meta name="description" content="Sistema gratuito y auditable para distribuir alumnos de forma equitativa entre aulas por sala de origen, género y restricciones pedagógicas (100% en tu navegador).">
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SEA">
+
+  <link rel="canonical" href="https://katu-ar.github.io/sea-sistema-sorteo-equitativo/">
+  <link rel="icon" type="image/png" href="img/favicon_sea.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple_touch_icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Open Graph / WhatsApp / Redes -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:site_name" content="SEA — katu.ar">
+  <meta property="og:url" content="https://katu-ar.github.io/sea-sistema-sorteo-equitativo/">
+  <meta property="og:title" content="SEA — Sistema Equitativo de Aulas">
+  <meta property="og:description" content="Distribución balanceada y auditable de alumnos por sala de origen, género y restricciones pedagógicas. 100% gratuito y sin instalar nada.">
+  <meta property="og:image" content="https://katu-ar.github.io/sea-sistema-sorteo-equitativo/img/og_sea.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SEA — Sistema Equitativo de Aulas">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SEA — Sistema Equitativo de Aulas">
+  <meta name="twitter:description" content="Distribución balanceada y auditable de alumnos por sala de origen, género y restricciones pedagógicas.">
+  <meta name="twitter:image" content="https://katu-ar.github.io/sea-sistema-sorteo-equitativo/img/og_sea.png">
+
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+
+<body>
+  <header class="encabezado">
+    <div class="contenedor encabezado-interno">
+      <div class="marca">
+        <img src="img/logo_sea.png" alt="Logo SEA" class="marca-logo">
+        <div>
+          <h1>SEA</h1>
+          <p class="subtitulo">Sistema Equitativo de Aulas</p>
+        </div>
+      </div>
+      <div class="encabezado-acciones">
+        <nav class="pasos-indicador" id="pasos_indicador" aria-label="Etapas">
+          <span class="paso-pill activo" data-paso="1">1. Configuración</span>
+          <span class="paso-pill" data-paso="2">2. Restricciones</span>
+          <span class="paso-pill" data-paso="3">3. Sorteo</span>
+          <span class="paso-pill" data-paso="4">4. Resultados</span>
+        </nav>
+        <a id="btn_descargar_windows"
+          href="https://github.com/katu-ar/sea-sistema-sorteo-equitativo/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-descargar-win oculto"
+          title="Descargar aplicación portable para Windows 10/11 (sin instalación, 100% offline)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>App Windows (offline)</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <!-- Aviso de sesión guardada -->
+    <section id="banner_retomar" class="alerta alerta-info oculto">
+      <div>
+        <strong>Sorteo en curso guardado</strong>
+        <span id="info_retomar"></span>
+      </div>
+      <div class="acciones-inline">
+        <button id="btn_retomar" class="btn btn-primario" type="button">Retomar</button>
+        <button id="btn_descartar_sesion" class="btn btn-secundario" type="button">Descartar</button>
+      </div>
+    </section>
+
+    <!-- ETAPA 1: Configuración -->
+    <section id="sec_paso_1" class="tarjeta">
+      <h2>1. Configuración</h2>
+
+      <div class="seccion-config">
+        <h3>Generales</h3>
+        <div class="grid-form">
+          <label class="campo">
+            <span>Institución</span>
+            <input id="inp_institucion" type="text" placeholder="Ej. Jardín N° 12">
+          </label>
+          <label class="campo">
+            <span>Título del Acto</span>
+            <input id="inp_titulo" type="text" placeholder="Ej. Salas 4 años · Ciclo 2027">
+          </label>
+          <div class="campo">
+            <span>Actuación</span>
+            <div class="input-con-btn">
+              <input id="inp_semilla" type="text" maxlength="32">
+              <button id="btn_nueva_semilla" class="btn btn-secundario" type="button">Nueva</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seccion-config">
+        <h3>Nómina</h3>
+        <div>
+          <div class="acciones-inline" style="justify-content: flex-start; margin: 0 0 10px;">
+            <button id="btn_plantilla" class="btn btn-secundario" type="button">Descargar planilla modelo</button>
+            <label class="btn btn-primario btn-archivo">
+              Cargar nómina
+              <input id="input_excel" type="file" accept=".xlsx,.xls,.csv" hidden>
+            </label>
+            <span id="nombre_archivo" class="texto-suave">Sin archivo</span>
+          </div>
+        </div>
+
+        <div id="panel_errores" class="alerta alerta-error oculto"></div>
+        <div id="panel_advertencias" class="alerta alerta-aviso oculto"></div>
+
+        <div id="panel_resumen_nomina" class="bloque-resumen oculto">
+          <div class="kpis" id="kpis_nomina"></div>
+          <div class="tabla-wrap">
+            <table id="tabla_resumen_salas">
+              <thead>
+                <tr>
+                  <th>Sala de origen</th>
+                  <th>Niños (M)</th>
+                  <th>Niñas (F)</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <details id="det_editar_nomina" class="editar-nomina">
+          <summary>Editar nómina manualmente</summary>
+
+          <div class="fila-alta-manual" style="margin-top: 10px;">
+            <input id="inp_nuevo_sala" type="text" placeholder="Sala origen (o Ingresante)">
+            <input id="inp_nuevo_nombre" type="text" placeholder="Apellido y Nombre">
+            <select id="sel_nuevo_genero" aria-label="Género del nuevo alumno">
+              <option value="M">Niño (M)</option>
+              <option value="F">Niña (F)</option>
+            </select>
+            <button id="btn_agregar_alumno_manual" class="btn btn-primario" type="button">Agregar</button>
+          </div>
+          <div id="panel_error_alta_manual" class="alerta alerta-error oculto"></div>
+
+          <div class="lista-nomina-scroll" style="max-height: 290px; margin-top: 10px;">
+            <table id="tabla_editar_nomina">
+              <thead>
+                <tr>
+                  <th>Sala origen</th>
+                  <th>Apellido y Nombre</th>
+                  <th style="width: 115px;">Género</th>
+                  <th style="width: 78px;">Acción</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <div class="seccion-config">
+        <h3>Evento</h3>
+        <div class="grid-form">
+          <label class="campo">
+            <span>Modalidad</span>
+            <select id="sel_modalidad">
+              <option value="uno_a_uno">Acto en vivo (1 a 1)</option>
+              <option value="lote">Secretaría (por lote)</option>
+            </select>
+          </label>
+          <label class="campo">
+            <span>Grupos destino</span>
+            <input id="inp_k" type="number" min="2" max="20" value="3">
+          </label>
+          <label class="campo">
+            <span>Orden</span>
+            <select id="sel_orden">
+              <option value="mezclado">Mezclados</option>
+              <option value="genero">Niños primero, luego niñas</option>
+              <option value="ninas_primero">Niñas primero, luego niños</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="bloque-nombres">
+          <span class="etiqueta-bloque">Nombres de grupos</span>
+          <div id="contenedor_nombres_grupos" class="grid-nombres"></div>
+        </div>
+
+        <div id="panel_cotas_est1" class="alerta alerta-info oculto"></div>
+      </div>
+
+      <div class="pie-paso">
+        <button id="btn_ir_paso_2" class="btn btn-primario" type="button" disabled>Continuar a restricciones</button>
+      </div>
+    </section>
+
+    <!-- ETAPA 2: Restricciones -->
+    <section id="sec_paso_2" class="tarjeta oculto">
+      <div class="cabecera-tarjeta">
+        <h2>2. Restricciones</h2>
+        <details class="ayuda-colapsable">
+          <summary>Ver guía rápida</summary>
+          <ul>
+            <li><strong>Por vínculo:</strong> seleccioná 2+ alumnos, elegí <em>Separados</em> o <em>Juntos</em> y el
+              motivo.</li>
+            <li><strong>Pre-asignación fija:</strong> seleccioná 1+ alumno y el grupo obligatorio.</li>
+            <li><strong>PPI:</strong> seleccioná los alumnos con integración para repartirlos parejo entre los grupos.
+            </li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="grid-restricciones">
+        <!-- Izquierda: nómina sin columna PPI -->
+        <div class="subpanel">
+          <div class="subpanel-cab">
+            <h3>Nómina</h3>
+            <input id="inp_buscar_alumno" class="input-buscador" type="text" placeholder="Buscar alumno o sala...">
+          </div>
+          <div class="lista-nomina-scroll">
+            <table id="tabla_nomina_restricciones">
+              <thead>
+                <tr>
+                  <th style="width: 36px;">Sel.</th>
+                  <th>Alumno/a</th>
+                  <th>Sala</th>
+                  <th>Gén.</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Derecha: alumnos seleccionados + radio de modo -->
+        <div class="columna-der-restricciones">
+          <div class="subpanel">
+            <div class="campo">
+              <div class="barra-sel-cab">
+                <span>Alumnos seleccionados (<span id="cnt_seleccionados">0</span>)</span>
+                <button id="btn_limpiar_seleccion" class="btn-link" type="button">Limpiar</button>
+              </div>
+              <div id="chips_seleccion" class="chips-seleccion">
+                <span class="texto-suave">Marcá alumnos en la lista</span>
+              </div>
+            </div>
+
+            <div class="grupo-radios" role="radiogroup" aria-label="Tipo de restricción">
+              <label class="radio-pill">
+                <input type="radio" name="modo_restriccion" value="vinculo" checked>
+                <span>Por vínculo</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="modo_restriccion" value="pre_asignacion">
+                <span>Pre-asignación fija</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="modo_restriccion" value="ppi">
+                <span>PPI</span>
+              </label>
+            </div>
+
+            <!-- Panel Por vínculo -->
+            <div id="panel_modo_vinculo">
+              <div class="grid-form-compacto">
+                <label class="campo">
+                  <span>Tipo</span>
+                  <select id="sel_tipo_vinculo">
+                    <option value="SEPARADOS">Separados</option>
+                    <option value="JUNTOS">Juntos</option>
+                  </select>
+                </label>
+                <label class="campo">
+                  <span>Motivo</span>
+                  <select id="sel_motivo_vinculo">
+                    <option value="Hermanos">Hermanos</option>
+                    <option value="Incompatible">Incompatible</option>
+                    <option value="Otros">Otros</option>
+                  </select>
+                </label>
+              </div>
+              <label id="wrap_motivo_libre" class="campo oculto" style="margin-top: 10px;">
+                <span>Motivo escrito (opcional)</span>
+                <input id="inp_motivo_libre" type="text" placeholder="Ej. Mellizos, criterio pedagógico...">
+              </label>
+            </div>
+
+            <!-- Panel Pre-asignación fija -->
+            <div id="panel_modo_fijo" class="oculto">
+              <div class="grid-form-compacto">
+                <label class="campo">
+                  <span>Grupo</span>
+                  <select id="sel_grupo_fijo"></select>
+                </label>
+                <label class="campo">
+                  <span>Motivo (opcional)</span>
+                  <input id="inp_motivo_fijo" type="text" placeholder="Ej. Solicitud familiar...">
+                </label>
+              </div>
+            </div>
+
+            <!-- Panel PPI -->
+            <div id="panel_modo_ppi" class="oculto">
+              <p class="texto-suave" style="margin: 8px 0;">Los alumnos seleccionados se repartirán en forma pareja
+                entre los grupos destino.</p>
+              <label class="campo">
+                <span>Motivo / observación (opcional)</span>
+                <input id="inp_motivo_ppi" type="text" placeholder="Ej. Acompañamiento PPI...">
+              </label>
+            </div>
+
+            <div id="panel_error_vinculo" class="alerta alerta-error oculto"></div>
+
+            <div class="acciones-barra" style="margin-bottom: 0;">
+              <button id="btn_asignar_restriccion" class="btn btn-primario" type="button" disabled>Asignar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Restricciones Pedagógicas Cargadas (<span id="cnt_restricciones">0</span>)</h3>
+      <div class="tabla-wrap">
+        <table id="tabla_restricciones_cargadas">
+          <thead>
+            <tr>
+              <th>Categoría</th>
+              <th>Motivo</th>
+              <th>Alumnos</th>
+              <th style="width: 84px;">Acción</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="panel_cotas_objetivo" class="alerta alerta-info"></div>
+      <div id="panel_error_config" class="alerta alerta-error oculto"></div>
+
+      <div class="pie-paso">
+        <button id="btn_volver_paso_1" class="btn btn-secundario" type="button">Volver</button>
+        <button id="btn_iniciar_sorteo" class="btn btn-primario" type="button">Iniciar sorteo</button>
+      </div>
+    </section>
+
+    <!-- ETAPA 3: Sorteo -->
+    <section id="sec_paso_3" class="tarjeta zona-sorteo oculto">
+      <div class="barra-sorteo">
+        <div>
+          <h2 id="titulo_sorteo_vivo">3. Sorteo</h2>
+          <p id="progreso_sorteo" class="texto-suave">0 de 0 asignados</p>
+        </div>
+        <div class="acciones-inline">
+          <button id="btn_pantalla_completa" class="btn btn-secundario" type="button">Pantalla completa</button>
+          <button id="btn_reiniciar_todo" class="btn btn-peligro-suave" type="button">Reiniciar</button>
+        </div>
+      </div>
+
+      <div id="panel_adv_sorteo" class="alerta alerta-aviso oculto"></div>
+
+      <!-- Controles Modo 1 a 1 -->
+      <div id="panel_uno_a_uno" class="oculto">
+        <div class="escenario-vivo">
+          <div class="caja-turno">
+            <div class="etiqueta-turno">Alumno / unidad</div>
+            <div id="visor_unidad" class="visor-grande">—</div>
+            <div id="detalle_unidad" class="detalle-unidad">Presioná "Sortear alumno"</div>
+            <button id="btn_sortear_alumno" class="btn btn-primario btn-gigante" type="button">Sortear alumno</button>
+          </div>
+
+          <div class="caja-turno">
+            <div class="etiqueta-turno">Grupo asignado</div>
+            <div id="visor_grupo" class="visor-grande">—</div>
+            <div id="detalle_bolillas" class="detalle-unidad">Esperando alumno</div>
+            <button id="btn_sortear_grupo" class="btn btn-exito btn-gigante" type="button" disabled>Sortear
+              grupo</button>
+          </div>
+        </div>
+
+        <div id="wrap_siguiente_asignacion" class="barra-siguiente oculto">
+          <button id="btn_siguiente_asignacion" class="btn btn-primario btn-siguiente" type="button">Siguiente
+            asignación</button>
+        </div>
+      </div>
+
+      <!-- Controles Modo Lote -->
+      <div id="panel_lote" class="oculto">
+        <div class="caja-lote">
+          <p>Actuación <strong id="lbl_semilla_lote"></strong></p>
+          <button id="btn_ejecutar_lote" class="btn btn-primario btn-gigante" type="button">Ejecutar sorteo
+            completo</button>
+        </div>
+      </div>
+
+      <h3>Tablero por grupo</h3>
+      <div id="tablero_grupos" class="tablero-grupos"></div>
+    </section>
+
+    <!-- ETAPA 4: Resultados -->
+    <section id="sec_paso_4" class="tarjeta oculto">
+      <div class="barra-sorteo">
+        <div>
+          <h2>4. Resultados</h2>
+          <p id="subtitulo_resultados" class="texto-suave"></p>
+        </div>
+        <div class="acciones-inline">
+          <button id="btn_exportar_excel" class="btn btn-primario" type="button">Exportar Excel</button>
+          <button id="btn_generar_pdf" class="btn btn-exito" type="button">Acta PDF</button>
+          <button id="btn_nuevo_sorteo" class="btn btn-secundario" type="button">Nuevo sorteo</button>
+        </div>
+      </div>
+
+      <div id="panel_adv_resultados" class="alerta alerta-aviso oculto"></div>
+
+      <h3>Matriz de control</h3>
+      <div class="tabla-wrap">
+        <table id="tabla_matriz_control">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3>Nómina por grupo</h3>
+      <div id="resultados_grupos" class="tablero-grupos"></div>
+    </section>
+  </main>
+
+  <footer class="footer-katu">
+    <a href="#" class="footer-marca">SEA - Sistema Equitativo de Aulas</a>
+    <span class="footer-sep">•</span>
+    <span>Distribución balanceada por sala, género y restricciones</span>
+    <span class="footer-sep">•</span>
+    <button id="btn_abrir_apoyo" type="button" class="footer-apoyo-btn">Apoyar el proyecto</button>
+    <span class="footer-sep">•</span>
+    <span>© <span id="footer_anio">2026</span> katu.ar</span>
+
+    <span class="footer-iconos">
+      <a href="https://instagram.com/metele.katu.ar" target="_blank" rel="noopener noreferrer" title="Instagram"
+        aria-label="Instagram" class="footer-icono-link">
+        <svg class="footer-svg" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+        </svg>
+      </a>
+      <a href="mailto:hola@katu.ar" title="hola@katu.ar" aria-label="Correo hola@katu.ar" class="footer-icono-link">
+        <svg class="footer-svg" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="1.5 3.8 21 16.4"
+          stroke-width="1.8" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+        </svg>
+      </a>
+    </span>
+
+    <span class="footer-sep">•</span>
+    <span>
+      Desarrollado con <span class="footer-corazon">❤️</span> por
+      <a href="https://katu.ar" target="_blank" rel="noopener noreferrer" class="footer-katu-link">katu.ar</a>
+    </span>
+    <span class="footer-sep">•</span>
+    <span id="footer_version">v1.0.0</span>
+  </footer>
+
+  <!-- Modal Apoyar el proyecto -->
+  <div id="modal_apoyo" class="modal-fondo oculto" role="dialog" aria-modal="true" aria-labelledby="titulo_modal_apoyo">
+    <div class="modal-tarjeta">
+      <div class="modal-cab">
+        <h3 id="titulo_modal_apoyo">Apoyar el proyecto</h3>
+        <button id="btn_cerrar_apoyo" type="button" class="modal-cerrar" aria-label="Cerrar">×</button>
+      </div>
+      <p class="modal-texto">
+        <strong>SEA</strong> es una herramienta gratuita y sin fines de lucro pensada para simplificar los sorteos escolares. Si te resultó útil y querés colaborar para solventar los costos de desarrollo y mantenimiento, podés hacerlo mediante transferencia:
+      </p>
+      <div class="datos-apoyo">
+        <div class="dato-fila">
+          <span class="dato-etiq">Alias</span>
+          <span class="dato-val-copia">
+            <strong id="txt_alias_apoyo">bru.katu.ar</strong>
+            <button id="btn_copiar_alias" type="button" class="btn btn-secundario btn-mini">Copiar alias</button>
+          </span>
+        </div>
+        <div class="dato-fila">
+          <span class="dato-etiq">Titular</span>
+          <span>Ballesta Cristian</span>
+        </div>
+        <div class="dato-fila">
+          <span class="dato-etiq">Banco</span>
+          <span>Brubank</span>
+        </div>
+      </div>
+      <p class="modal-texto modal-cierre">
+        También podés apoyar enormemente el proyecto compartiendo <a href="https://katu.ar" target="_blank" rel="noopener noreferrer">katu.ar</a> y siguiéndonos en <a href="https://instagram.com/metele.katu.ar" target="_blank" rel="noopener noreferrer">@metele.katu.ar</a>. ¡Muchas gracias!
+      </p>
+    </div>
+  </div>
+
+  <script src="vendor/xlsx_full_min.js"></script>
+  <script src="vendor/jspdf_umd_min.js"></script>
+  <script src="vendor/jspdf_autotable_min.js"></script>
+  <script src="js/prng.js"></script>
+  <script src="js/modelo.js"></script>
+  <script src="js/motor.js"></script>
+  <script src="js/tauri_bridge.js"></script>
+  <script src="js/excel_io.js"></script>
+  <script src="js/logo_data.js"></script>
+  <script src="js/acta_pdf.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+
+</html>

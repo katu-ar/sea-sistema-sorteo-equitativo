@@ -1,0 +1,46 @@
+# Secretos, claves y configuraciones privadas (viven en Drive: Proyectos/<slug>/_configs/)
+.env
+.env.*
+!.env.example
+_configs/
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+credentials.json
+token.json
+
+# Bases de datos locales de desarrollo
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+
+# Dependencias y entornos virtuales
+node_modules/
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Compilados, cachés y sistema operativo
+dist/
+build/
+out/
+.next/
+.cache/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+
+# Tauri / Rust generados
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+release_out/

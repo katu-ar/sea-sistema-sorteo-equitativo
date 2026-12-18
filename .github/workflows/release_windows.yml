@@ -1,0 +1,149 @@
+name: Compilar y Publicar Windows Portable
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_label:
+        description: 'Etiqueta de versión para compilación manual (ej. 1.0.0-test)'
+        required: false
+        default: '1.0.0-dev'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-portable:
+    name: Windows 10/11 Portable (Tauri 2)
+    runs-on: windows-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Ejecutar tests automatizados del motor (Edge headless)
+        shell: pwsh
+        run: |
+          $edgePaths = @(
+            "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            "C:\Program Files\Microsoft\Edge\Application\msedge.exe"
+          )
+          $edge = $edgePaths | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $edge) {
+            throw "No se encontró Microsoft Edge para ejecutar los tests."
+          }
+
+          $testUrl = "file:///" + ((Resolve-Path "tests/test_motor.html").Path -replace '\\', '/')
+          $dom = & $edge --headless=new --disable-gpu --virtual-time-budget=30000 --dump-dom $testUrl 2>&1 | Out-String
+
+          if ($dom -notmatch '(?s)<pre id="resultado">(.*?)</pre>') {
+            Write-Host $dom
+            throw "No se encontró el bloque <pre id='resultado'> en tests/test_motor.html."
+          }
+
+          $resultado = $Matches[1].Trim()
+          Write-Host $resultado
+
+          if ($resultado -match '\[FAIL\]') {
+            throw "Falló al menos un test del motor en tests/test_motor.html."
+          }
+          if ($resultado -notmatch 'TODOS LOS TESTS OK') {
+            throw "No se confirmó 'TODOS LOS TESTS OK' en tests/test_motor.html."
+          }
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Caché de compilación Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Generar íconos Tauri desde logo_sea.png
+        working-directory: src-tauri
+        shell: pwsh
+        run: |
+          npx --yes @tauri-apps/cli@2 icon ../app/img/logo_sea.png
+
+      - name: Compilar binario portable Windows (Tauri 2)
+        working-directory: src-tauri
+        shell: pwsh
+        run: |
+          npx --yes @tauri-apps/cli@2 build --no-bundle
+
+      - name: Preparar ejecutable portable y checksum SHA-256
+        id: pack
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "v${{ inputs.version_label }}"
+          }
+          $cleanTag = $tag -replace '[^a-zA-Z0-9._-]', '_'
+          $exeName = "SEA_Sorteo_Equitativo_${cleanTag}_Windows_Portable.exe"
+
+          New-Item -ItemType Directory -Force -Path "release_out" | Out-Null
+          $srcExe = "src-tauri/target/release/sea_sorteo_equitativo.exe"
+          if (-not (Test-Path $srcExe)) {
+            throw "No se encontró el binario compilado en $srcExe"
+          }
+
+          $destExe = "release_out/$exeName"
+          Copy-Item -Path $srcExe -Destination $destExe -Force
+
+          $hash = (Get-FileHash -Path $destExe -Algorithm SHA256).Hash.ToLower()
+          "$hash  $exeName" | Out-File -FilePath "release_out/SHA256SUMS.txt" -Encoding ascii -NoNewline
+
+          $sizeMb = [math]::Round((Get-Item $destExe).Length / 1MB, 2)
+          Write-Host "Generado: $destExe ($sizeMb MB) | SHA256: $hash"
+          "exe_name=$exeName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "size_mb=$sizeMb" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Subir artifact de compilación
+        uses: actions/upload-artifact@v4
+        with:
+          name: sea-windows-portable-${{ github.run_number }}
+          path: release_out/*
+          retention-days: 30
+
+      - name: Publicar GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "SEA — Sistema Equitativo de Aulas ${{ github.ref_name }}"
+          draft: false
+          prerelease: false
+          files: |
+            release_out/*.exe
+            release_out/SHA256SUMS.txt
+          body: |
+            ## SEA — Sistema Equitativo de Aulas (${{ github.ref_name }})
+
+            Aplicación portátil para **Windows 10 / Windows 11 (64 bits)**. Funciona **100% offline** y no requiere instalación ni privilegios de administrador.
+
+            ### Cómo usar
+            1. Descargá `${{ steps.pack.outputs.exe_name }}` (${{ steps.pack.outputs.size_mb }} MB).
+            2. Hacé **doble clic** para abrir la aplicación.
+            3. Si Windows muestra el aviso de **SmartScreen** (*"Windows protegió su PC"*), hacé clic en **"Más información"** → **"Ejecutar de todas formas"** (es un aviso habitual en ejecutables sin firma digital paga).
+
+            ### Verificación de integridad (SHA-256)
+            ```
+            ${{ steps.pack.outputs.sha256 }}  ${{ steps.pack.outputs.exe_name }}
+            ```
+            Podés verificarlo en PowerShell con:
+            ```powershell
+            Get-FileHash .\${{ steps.pack.outputs.exe_name }} -Algorithm SHA256
+            ```
+
+            ### Licencia y autoría
+            Desarrollado por **katu.ar**. Uso gratuito para cualquier persona o institución (incluidas escuelas públicas y privadas). Prohibida su modificación y venta según el archivo `LICENSE`.

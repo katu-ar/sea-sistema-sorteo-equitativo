@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Tests del Motor de Sorteo</title>
+</head>
+<body>
+  <pre id="resultado">Ejecutando tests...</pre>
+
+  <script src="../app/js/prng.js"></script>
+  <script src="../app/js/modelo.js"></script>
+  <script src="../app/js/motor.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var salidas = [];
+      var fallos = 0;
+
+      function assert(condicion, mensaje) {
+        if (!condicion) {
+          throw new Error(mensaje || 'Aserción fallida');
+        }
+      }
+
+      function correrTest(nombre, fn) {
+        try {
+          var t0 = performance.now();
+          fn();
+          var ms = (performance.now() - t0).toFixed(1);
+          salidas.push('[OK] ' + nombre + ' (' + ms + ' ms)');
+        } catch (err) {
+          fallos += 1;
+          salidas.push('[FAIL] ' + nombre + ': ' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      function generarEjemploUsuario(extras) {
+        var specs = [
+          { sala: 'Sala Naranja', M: 6, F: 9 },
+          { sala: 'Sala Celeste', M: 7, F: 9 },
+          { sala: 'Sala Amarilla', M: 6, F: 8 }
+        ];
+        var filas = [];
+        var idx = 1;
+        for (var si = 0; si < specs.length; si++) {
+          var sp = specs[si];
+          for (var m = 1; m <= sp.M; m++) {
+            filas.push({
+              sala_origen: sp.sala,
+              apellido_nombre: sp.sala.replace('Sala ', '') + '_Nino_' + m + '_' + idx,
+              genero: 'M',
+              ppi: '',
+              grupo_fijo: ''
+            });
+            idx++;
+          }
+          for (var f = 1; f <= sp.F; f++) {
+            filas.push({
+              sala_origen: sp.sala,
+              apellido_nombre: sp.sala.replace('Sala ', '') + '_Nina_' + f + '_' + idx,
+              genero: 'F',
+              ppi: '',
+              grupo_fijo: ''
+            });
+            idx++;
+          }
+        }
+        if (typeof extras === 'function') extras(filas);
+        return filas;
+      }
+
+      function verificarCotasYRestricciones(sesion) {
+        var K = sesion.config.K;
+        var modelo = sesion.modelo;
+        var gruposAl = Sorteo.motor.alumnosPorGrupo(sesion);
+        assert(gruposAl.reduce(function (acc, g) { return acc + g.length; }, 0) === modelo.alumnos.length, 'Faltan alumnos por asignar');
+
+        // Verificar cotas efectivas del nivel elegido
+        var cotas = Sorteo.modelo.calcularCotas(modelo, K, sesion.nivelRelajacion);
+        for (var g = 0; g < K; g++) {
+          var claves = modelo.clavesCategorias;
+          for (var ci = 0; ci < claves.length; ci++) {
+            var c = claves[ci];
+            var val = sesion.estado.cont[g][c] || 0;
+            assert(val >= cotas[c][0] && val <= cotas[c][1], 'Grupo ' + g + ' viola cota ' + c + ': ' + val + ' fuera de [' + cotas[c][0] + ',' + cotas[c][1] + ']');
+          }
+        }
+
+        // Verificar JUNTOS
+        for (var u = 0; u < modelo.unidades.length; u++) {
+          var gU = sesion.estado.asign[u];
+          assert(gU >= 0 && gU < K, 'Unidad sin grupo válido');
+          if (modelo.unidades[u].fijo !== null) {
+            assert(gU === modelo.unidades[u].fijo, 'No se respetó grupo fijo en unidad ' + u);
+          }
+        }
+
+        // Verificar SEPARADOS
+        for (var si = 0; si < modelo.separados.length; si++) {
+          var uList = modelo.separados[si].unidades;
+          var vistos = {};
+          for (var i = 0; i < uList.length; i++) {
+            var gr = sesion.estado.asign[uList[i]];
+            assert(!vistos[gr], 'Violación de vínculo SEPARADOS en grupo ' + gr);
+            vistos[gr] = true;
+          }
+        }
+      }
+
+      // Escenario 1: Ejemplo del usuario (45 alumnos, K=3), 30 semillas -> totales 15/15/15, nivel 0
+      correrTest('Escenario 1: Ejemplo del usuario (45 alumnos, K=3, 30 semillas, nivel 0)', function () {
+        var filas = generarEjemploUsuario();
+        var grupos = ['Grupo A', 'Grupo B', 'Grupo C'];
+        var modelo = Sorteo.modelo.construirModelo(filas, [], grupos);
+        assert(modelo.errores.length === 0, 'Errores inesperados: ' + modelo.errores.join('; '));
+
+        for (var s = 1; s <= 30; s++) {
+          var sesion = Sorteo.motor.crearSesion(modelo, {
+            nombresGrupos: grupos,
+            semilla: 'TEST_E1_' + s,
+            modalidad: 'lote',
+            orden: s % 2 === 0 ? 'mezclado' : 'genero'
+          });
+          assert(sesion.nivelRelajacion === 0, 'Se esperaba nivel 0, obtuvo ' + sesion.nivelRelajacion);
+          Sorteo.motor.ejecutarLote(sesion);
+          verificarCotasYRestricciones(sesion);
+          for (var g = 0; g < 3; g++) {
+            assert(sesion.estado.cont[g].total === 15, 'Total distinto de 15 en semilla ' + s);
+          }
+        }
+      });
+
+      // Escenario 2: Ejemplo con restricciones + reproducibilidad + 1a1 vs lote + serializar/restaurar
+      correrTest('Escenario 2: Restricciones combinadas + reproducibilidad + serializar/restaurar', function () {
+        var filas = generarEjemploUsuario(function (arr) {
+          arr[0].ppi = 'SI';   // Naranja M
+          arr[16].ppi = 'SI';  // Celeste M
+          arr[35].ppi = 'SI';  // Amarilla F
+          arr[2].grupo_fijo = 'Grupo B';
+        });
+        var vinculos = [
+          { tipo: 'SEPARADOS', motivo: 'hermanos 1', alumno_1: filas[1].apellido_nombre, alumno_2: filas[7].apellido_nombre },
+          { tipo: 'SEPARADOS', motivo: 'hermanos 2', alumno_1: filas[17].apellido_nombre, alumno_2: filas[25].apellido_nombre },
+          { tipo: 'JUNTOS', motivo: 'trio', alumno_1: filas[3].apellido_nombre, alumno_2: filas[18].apellido_nombre, alumno_3: filas[33].apellido_nombre },
+          { tipo: 'SEPARADOS', motivo: 'incompatibles', alumno_1: filas[8].apellido_nombre, alumno_2: filas[36].apellido_nombre }
+        ];
+        var grupos = ['Grupo A', 'Grupo B', 'Grupo C'];
+        var modelo = Sorteo.modelo.construirModelo(filas, vinculos, grupos);
+        assert(modelo.errores.length === 0, 'Errores en modelo: ' + modelo.errores.join('; '));
+
+        var cfg = { nombresGrupos: grupos, semilla: 'SEMILLA_REPRO_42', modalidad: 'lote', orden: 'genero' };
+        var sesionLote1 = Sorteo.motor.crearSesion(modelo, cfg);
+        Sorteo.motor.ejecutarLote(sesionLote1);
+        verificarCotasYRestricciones(sesionLote1);
+
+        // Verificar PPI 1/1/1
+        for (var g = 0; g < 3; g++) {
+          assert(sesionLote1.estado.cont[g].ppi === 1, 'PPI esperado 1 en grupo ' + g + ', obtuvo ' + sesionLote1.estado.cont[g].ppi);
+        }
+
+        // Misma semilla en lote -> misma asignación exacta
+        var sesionLote2 = Sorteo.motor.crearSesion(modelo, cfg);
+        Sorteo.motor.ejecutarLote(sesionLote2);
+        assert(JSON.stringify(sesionLote1.estado.asign) === JSON.stringify(sesionLote2.estado.asign), 'No fue reproducible entre dos corridas en lote');
+
+        // Modo 1 a 1 paso a paso con la misma semilla -> mismo resultado que lote
+        var sesion1a1 = Sorteo.motor.crearSesion(modelo, { nombresGrupos: grupos, semilla: 'SEMILLA_REPRO_42', modalidad: 'uno_a_uno', orden: 'genero' });
+        var pasos = 0;
+        var snapshotJson = null;
+        while (!sesion1a1.finalizado) {
+          Sorteo.motor.sortearUnidad(sesion1a1);
+          Sorteo.motor.sortearGrupo(sesion1a1);
+          pasos++;
+          if (pasos === 15) {
+            snapshotJson = Sorteo.motor.serializar(sesion1a1);
+          }
+        }
+        assert(JSON.stringify(sesion1a1.estado.asign) === JSON.stringify(sesionLote1.estado.asign), '1 a 1 difiere del modo lote');
+
+        // Restaurar a mitad del sorteo y completar
+        assert(snapshotJson !== null, 'No se tomó snapshot a mitad del sorteo');
+        var sesionRestaurada = Sorteo.motor.restaurar(snapshotJson, modelo);
+        while (!sesionRestaurada.finalizado) {
+          Sorteo.motor.sortearUnidad(sesionRestaurada);
+          Sorteo.motor.sortearGrupo(sesionRestaurada);
+        }
+        assert(JSON.stringify(sesionRestaurada.estado.asign) === JSON.stringify(sesionLote1.estado.asign), 'Restaurar a mitad del sorteo dio distinto resultado');
+      });
+
+      // Escenario 3: SEPARADOS de 4 con K=3 -> error de validación
+      correrTest('Escenario 3: SEPARADOS de 4 alumnos con K=3 genera error de validación', function () {
+        var filas = generarEjemploUsuario();
+        var vinculos = [
+          {
+            tipo: 'SEPARADOS',
+            motivo: 'demasiados',
+            alumno_1: filas[0].apellido_nombre,
+            alumno_2: filas[1].apellido_nombre,
+            alumno_3: filas[2].apellido_nombre,
+            alumno_4: filas[3].apellido_nombre
+          }
+        ];
+        var modelo = Sorteo.modelo.construirModelo(filas, vinculos, ['A', 'B', 'C']);
+        assert(modelo.errores.length > 0, 'Se esperaba error de validación para SEPARADOS de 4 con K=3');
+      });
+
+      // Escenario 4: N=46, K=3 -> totales en {15, 16}
+      correrTest('Escenario 4: N=46, K=3 produce totales entre 15 y 16', function () {
+        var filas = generarEjemploUsuario();
+        filas.push({ sala_origen: 'Sala Celeste', apellido_nombre: 'Extra_46', genero: 'F', ppi: '', grupo_fijo: '' });
+        var grupos = ['Grupo A', 'Grupo B', 'Grupo C'];
+        var modelo = Sorteo.modelo.construirModelo(filas, [], grupos);
+        assert(modelo.errores.length === 0, 'Errores en modelo N=46');
+        var sesion = Sorteo.motor.crearSesion(modelo, { nombresGrupos: grupos, semilla: 'N46_SEED', modalidad: 'lote' });
+        Sorteo.motor.ejecutarLote(sesion);
+        verificarCotasYRestricciones(sesion);
+        for (var g = 0; g < 3; g++) {
+          var t = sesion.estado.cont[g].total;
+          assert(t === 15 || t === 16, 'Total inválido para N=46: ' + t);
+        }
+      });
+
+      // Escenario 5: 120 alumnos, 4 salas, K=4 con restricciones -> < 3 s
+      correrTest('Escenario 5: 120 alumnos, 4 salas, K=4 con restricciones (< 3000 ms)', function () {
+        var salas = ['Sala Roja', 'Sala Verde', 'Sala Azul', 'Sala Blanca'];
+        var filas = [];
+        for (var s = 0; s < salas.length; s++) {
+          for (var i = 1; i <= 30; i++) {
+            filas.push({
+              sala_origen: salas[s],
+              apellido_nombre: salas[s].replace('Sala ', '') + '_Al_' + i,
+              genero: i % 2 === 0 ? 'M' : 'F',
+              ppi: (i === 5 || i === 18) ? 'SI' : '',
+              grupo_fijo: ''
+            });
+          }
+        }
+        filas[0].grupo_fijo = 'G1';
+        var vinculos = [
+          { tipo: 'JUNTOS', motivo: 'hermanos', alumno_1: filas[2].apellido_nombre, alumno_2: filas[32].apellido_nombre },
+          { tipo: 'SEPARADOS', motivo: 'incompatibles', alumno_1: filas[10].apellido_nombre, alumno_2: filas[40].apellido_nombre },
+          { tipo: 'SEPARADOS', motivo: 'hermanos', alumno_1: filas[65].apellido_nombre, alumno_2: filas[95].apellido_nombre }
+        ];
+        var grupos = ['G1', 'G2', 'G3', 'G4'];
+        var tIni = performance.now();
+        var modelo = Sorteo.modelo.construirModelo(filas, vinculos, grupos);
+        assert(modelo.errores.length === 0, 'Errores en modelo 120');
+        var sesion = Sorteo.motor.crearSesion(modelo, { nombresGrupos: grupos, semilla: 'PERF_120', modalidad: 'lote' });
+        Sorteo.motor.ejecutarLote(sesion);
+        var duracion = performance.now() - tIni;
+        verificarCotasYRestricciones(sesion);
+        assert(duracion < 3000, 'Excedió 3000 ms: ' + duracion.toFixed(1) + ' ms');
+      });
+
+      // Escenario 6: 3 niños de la misma sala (de 6) en JUNTOS -> nivel >= 1, advertencia y restricciones duras cumplidas
+      correrTest('Escenario 6: 3 niños de Sala Naranja (de 6) en JUNTOS -> nivel >= 1 y advertencia', function () {
+        var filas = generarEjemploUsuario();
+        var vinculos = [
+          {
+            tipo: 'JUNTOS',
+            motivo: 'trillizos',
+            alumno_1: filas[0].apellido_nombre,
+            alumno_2: filas[1].apellido_nombre,
+            alumno_3: filas[2].apellido_nombre
+          }
+        ];
+        var grupos = ['Grupo A', 'Grupo B', 'Grupo C'];
+        var modelo = Sorteo.modelo.construirModelo(filas, vinculos, grupos);
+        assert(modelo.errores.length === 0, 'Errores inesperados en modelo');
+        var sesion = Sorteo.motor.crearSesion(modelo, { nombresGrupos: grupos, semilla: 'TRILLIZOS_1', modalidad: 'lote' });
+        Sorteo.motor.ejecutarLote(sesion);
+        verificarCotasYRestricciones(sesion);
+        assert(sesion.nivelRelajacion >= 1, 'Se esperaba nivel >= 1, obtuvo ' + sesion.nivelRelajacion);
+        assert(sesion.advertencias.length > 0, 'Se esperaba advertencia por relajación');
+      });
+
+      // Escenario 7: Orden "ninas_primero" -> todas las niñas salen antes que los niños y es reproducible
+      correrTest('Escenario 7: Orden ninas_primero (45 alumnos, K=3, nivel 0, reproducible)', function () {
+        var filas = generarEjemploUsuario();
+        var grupos = ['Grupo A', 'Grupo B', 'Grupo C'];
+        var modelo = Sorteo.modelo.construirModelo(filas, [], grupos);
+        assert(modelo.errores.length === 0, 'Errores en modelo');
+
+        var sesionLote = Sorteo.motor.crearSesion(modelo, {
+          nombresGrupos: grupos,
+          semilla: 'NINAS_FIRST_99',
+          modalidad: 'lote',
+          orden: 'ninas_primero'
+        });
+        assert(sesionLote.nivelRelajacion === 0, 'Se esperaba nivel 0');
+        Sorteo.motor.ejecutarLote(sesionLote);
+        verificarCotasYRestricciones(sesionLote);
+
+        // Las primeras 26 entradas deben ser niñas ('F') y las últimas 19 niños ('M')
+        assert(sesionLote.log.length === 45, 'Cantidad de entradas inválida');
+        for (var i = 0; i < 26; i++) {
+          var alF = modelo.alumnos[sesionLote.log[i].miembros[0]];
+          assert(alF.genero === 'F', 'Se esperaba niña en posición ' + i);
+        }
+        for (var j = 26; j < 45; j++) {
+          var alM = modelo.alumnos[sesionLote.log[j].miembros[0]];
+          assert(alM.genero === 'M', 'Se esperaba niño en posición ' + j);
+        }
+        for (var g = 0; g < 3; g++) {
+          assert(sesionLote.estado.cont[g].total === 15, 'Total esperado 15 en grupo ' + g);
+        }
+
+        // Verificar reproducibilidad 1 a 1 vs lote
+        var sesion1a1 = Sorteo.motor.crearSesion(modelo, {
+          nombresGrupos: grupos,
+          semilla: 'NINAS_FIRST_99',
+          modalidad: 'uno_a_uno',
+          orden: 'ninas_primero'
+        });
+        while (!sesion1a1.finalizado) {
+          Sorteo.motor.sortearUnidad(sesion1a1);
+          Sorteo.motor.sortearGrupo(sesion1a1);
+        }
+        assert(JSON.stringify(sesion1a1.estado.asign) === JSON.stringify(sesionLote.estado.asign), '1 a 1 difiere de lote con ninas_primero');
+      });
+
+      salidas.push('');
+      salidas.push(fallos === 0 ? 'TODOS LOS TESTS OK' : ('FALLOS: ' + fallos));
+      document.getElementById('resultado').textContent = salidas.join('\n');
+    })();
+  </script>
+</body>
+</html>
